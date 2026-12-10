@@ -7,12 +7,10 @@
 > setups. Build it with `./build.sh` (see [BUILDING.md](BUILDING.md)) and install it over USB with
 > `python3 tools/fm1_install.py build/sharp.fwsc`.
 
-Sunharp turns your M-VAVE FM-1 into a chord harp, inspired by the Suzuki Omnichord. The 16 white
+Sunharp turns your M-VAVE FM-1 into a chord harp, inspired by the Suzuki Omnichord. The firmware is based on FoMni <https://github.com/charlesvestal/fm1-fomni>. The 16 white
 keys are the strum plate: run a finger across them and they ring out the chord. The 11 black keys
 are the chord buttons. Under the strings, an organ-like chord and a bass hold the harmony, and the
 rhythms can play them in time (auto bass sync).
-
-It's meant to be simple. There's one screen with four knobs a page, and no patterns to program.
 
 <p align="center"><img src="docs/img/logo.png" alt="Sunharp, a chord harp for the M-VAVE FM-1" width="700"></p>
 
