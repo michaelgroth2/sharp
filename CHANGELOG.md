@@ -3,6 +3,21 @@
 What changed in each version of Sunharp. The version numbers are the firmware's: the package
 `sharp-X.Y.fwsc` and the tag `vX.Y` carry the same one.
 
+## 1.1
+
+Sunharp 1.1 gives the screen more room.
+
+### Changed
+
+- **The tempo and the rhythm have a line of their own.** The header is 52 px high: the page name
+  and its tags sit on the first line, the rhythm's name on the second, with the tempo in the big
+  face beside it. Both are easier to read from a metre away.
+- **The strum plate is shorter.** The harp is 32 px high instead of 54, so the section below it has
+  more space.
+- **The knob values are larger.** The four values sit in the big face (32 px), and their bars are
+  48 px wide instead of 44. The knob band is 76 px high.
+- The rhythm grid and the sequence page follow the new heights.
+
 ## 1.0
 
 Sunharp 1.0 is a firmware of its own. It has its own name, files and version line, and it keeps the

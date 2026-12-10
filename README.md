@@ -1,5 +1,8 @@
 # Sunharp for the M-VAVE FM-1
 
+> **Sunharp 1.1 gives the screen more room.** The tempo and the rhythm have a line of their own,
+> the strum plate is shorter, and the knob values are larger.
+>
 > **Sunharp 1.0 is a firmware of its own.** It plays the chord harp with the OM-84's ten
 > accompaniments, and adds **ten sounds** for the strum plate and the chord section, **twenty-three
 > more accompaniments**, a **sequencer** that REC records chords into, up to 64 steps, which you can
@@ -25,6 +28,12 @@ rhythms can play them in time (auto bass sync).
   <img src="docs/img/screen-rhythm.png" width="250" alt="The Rhythm page">
 </p>
 
+## New in 1.1
+
+- **The tempo and the rhythm in a line of their own.** The header is 52 px high, with the rhythm's name and the tempo in the big face on the second line.
+- **A shorter strum plate.** The harp is 32 px high, so the pages below it get more space.
+- **Larger knob values.** The four values of a page use the big face, with wider bars.
+
 ## New in 1.0
 
 - **A sequence page.** REC records the chords you play, up to 64 steps. You can see the take on its own page and edit it there.
@@ -45,7 +54,7 @@ rhythms can play them in time (auto bass sync).
 
 - **In the browser, with the FM-1 plugged in** (Chrome or Edge): <https://sunharp-vz7gnk.freebuff.site/>
   The page has the steps in three lines, and the installer sits at `/install/`.
-- **Download the firmware file** `sharp-1.0.fwsc`, with its SHA-256 sum: [Release 1.0](https://github.com/michaelgroth2/sharp/releases/tag/v1.0)
+- **Download the firmware file** `sharp-1.1.fwsc`, with its SHA-256 sum: [Release 1.1](https://github.com/michaelgroth2/sharp/releases/tag/v1.1)
 - **The rest of the build** (`.bin`, `.elf`, `.dis`): [release/](release/)
 
 ## At a glance
