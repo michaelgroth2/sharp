@@ -733,12 +733,13 @@ static void input(void)
 }
 
 /* ------------------------------------------------------------- screen --- */
-/* three bands: the header (28 px), the instrument (144), the knobs (68) */
-#define HDR_H 28
-#define MAIN_Y 28
-#define MAIN_H 144
-#define KNB_Y 172
-#define KNB_H 68
+/* three bands: the header (52 px: the page and the tags, then the rhythm and the tempo), the
+ * instrument (112), the knobs (76) */
+#define HDR_H 52
+#define MAIN_Y 52
+#define MAIN_H 112
+#define KNB_Y 164
+#define KNB_H 76
 
 static uint32_t hash(uint32_t h, uint32_t v) { return (h ^ v) * 16777619u; }
 
@@ -782,37 +783,11 @@ static void draw_header(void)
     ui.sig[0] = h;
     cv_begin(240, HDR_H, K_BG);
     if (msg) {
-        int32_t x = cv_text(10, 6, &FONT_B, ui.msg[0], K_TEXT);
-        cv_text(x + 8, 6, &FONT_B, ui.msg[1], K_HARP);
+        int32_t x = cv_text(10, 14, &FONT_B, ui.msg[0], K_TEXT);
+        cv_text(x + 8, 14, &FONT_B, ui.msg[1], K_HARP);
     } else {
         int32_t x = 10;
-        cv_text(x, 6, &FONT_B, VIEW_NAME[ui.view], K_TEXT);
-        x = 232;
-        {   /* right: tempo, the rhythm, its state */
-            if (om_ext) {                         /* following MIDI clock */
-                t[0] = 'E';
-                t[1] = 'X';
-                t[2] = 'T';
-                t[3] = 0;
-            } else {
-                itoa_u((uint32_t)proj.par[P_TEMPO], t);
-            }
-            x -= text_w(&FONT_S, t);
-            cv_text(x, 6, &FONT_S, t, om_playing ? K_TEXT : K_DIM);
-            x -= 8 + text_w(&FONT_S, om_rhythm(proj.par[P_RHYTHM])->name);
-            cv_text(x, 6, &FONT_S, om_rhythm(proj.par[P_RHYTHM])->name, om_playing ? K_RHY : K_DIM);
-            x -= 16;
-            if (om_playing) {                     /* a beat light */
-                int on = (om_step & 3u) < 2u;
-                cv_round(x, 8, 10, 10, 5, on ? K_RHY : K_RHY_T);
-            } else if (ui.armed) {
-                cv_round(x, 8, 10, 10, 5, (ui.frame / 8u) & 1u ? K_RHY : K_RHY_T);
-            } else {
-                int32_t j;                        /* stopped: a play triangle */
-                for (j = 0; j < 5; j++)
-                    cv_rect(x + j, 9 + j, 1, 11 - 2 * j, K_DIM);
-            }
-        }
+        cv_text(x, 3, &FONT_B, VIEW_NAME[ui.view], K_TEXT);
         x = 18 + text_w(&FONT_B, VIEW_NAME[ui.view]);
         if (ui.view == V_SEQ) {                   /* the step the cursor is on */
             int32_t w;
@@ -823,30 +798,56 @@ static void draw_header(void)
             t[4] = ' ';
             itoa_u(ui.seq_cur + 1u, t + 5);
             w = text_w(&FONT_XS, t) + 10;
-            cv_round(x, 6, w, 16, 6, K_CHORD_T);
-            cv_text(x + 5, 7, &FONT_XS, t, K_CHORD);
+            cv_round(x, 2, w, 16, 6, K_CHORD_T);
+            cv_text(x + 5, 3, &FONT_XS, t, K_CHORD);
             x += w + 4;
         }
         if (proj.hold) {                          /* little tags */
             int32_t w = text_w(&FONT_XS, "HOLD") + 10;
-            cv_round(x, 6, w, 16, 6, K_CHORD_T);
-            cv_text(x + 5, 7, &FONT_XS, "HOLD", K_CHORD);
+            cv_round(x, 2, w, 16, 6, K_CHORD_T);
+            cv_text(x + 5, 3, &FONT_XS, "HOLD", K_CHORD);
             x += w + 4;
         }
         if (proj.sync) {
             int32_t w = text_w(&FONT_XS, "SYNC") + 10;
-            cv_round(x, 6, w, 16, 6, K_RHY_T);
-            cv_text(x + 5, 7, &FONT_XS, "SYNC", K_RHY);
+            cv_round(x, 2, w, 16, 6, K_RHY_T);
+            cv_text(x + 5, 3, &FONT_XS, "SYNC", K_RHY);
             x += w + 4;
         }
         if (om_seq_rec) {
             int32_t w = text_w(&FONT_XS, "REC") + 10;
-            cv_round(x, 6, w, 16, 6, K_HARP_T);
-            cv_text(x + 5, 7, &FONT_XS, "REC", K_HARP);
+            cv_round(x, 2, w, 16, 6, K_HARP_T);
+            cv_text(x + 5, 3, &FONT_XS, "REC", K_HARP);
             x += w + 4;
         }
         if (ui.dirty)
-            cv_round(x, 12, 5, 5, 2, K_DIM);
+            cv_round(x, 8, 5, 5, 2, K_DIM);
+        x = 232;
+        {   /* line two, right: the tempo big, the rhythm beside it, and the state */
+            if (om_ext) {                         /* following MIDI clock */
+                t[0] = 'E';
+                t[1] = 'X';
+                t[2] = 'T';
+                t[3] = 0;
+            } else {
+                itoa_u((uint32_t)proj.par[P_TEMPO], t);
+            }
+            x -= text_w(&FONT_L, t);
+            cv_text(x, 20, &FONT_L, t, om_playing ? K_TEXT : K_DIM);
+            x -= 18;
+            if (om_playing) {                     /* a beat light */
+                int on = (om_step & 3u) < 2u;
+                cv_round(x, 32, 10, 10, 5, on ? K_RHY : K_RHY_T);
+            } else if (ui.armed) {
+                cv_round(x, 32, 10, 10, 5, (ui.frame / 8u) & 1u ? K_RHY : K_RHY_T);
+            } else {
+                int32_t j;                        /* stopped: a play triangle */
+                for (j = 0; j < 5; j++)
+                    cv_rect(x + j, 33 + j, 1, 11 - 2 * j, K_DIM);
+            }
+            x -= 8 + text_w(&FONT_B, om_rhythm(proj.par[P_RHYTHM])->name);
+            cv_text(x, 33, &FONT_B, om_rhythm(proj.par[P_RHYTHM])->name, om_playing ? K_RHY : K_DIM);
+        }
     }
     cv_blit(0, 0);
 }
@@ -932,7 +933,7 @@ static void draw_seq(int32_t y0, int32_t h)
 static void draw_save_banks(void)
 {
     char t[4];
-    int32_t x0 = 22, y0 = 24, w = 196, h = 96, i;
+    int32_t x0 = 22, y0 = 4, w = 196, h = 96, i;
     cv_round(x0 - 2, y0 - 2, w + 4, h + 4, 6, K_TEXT);
     cv_round(x0, y0, w, h, 5, K_BG);
     text_c(120, y0 + 8, &FONT_B, "SAVE TO BANK", K_TEXT);
@@ -1010,12 +1011,12 @@ static void draw_main(void)
         cv_text(240 - 12 - text_w(&FONT_S, notes), 14, &FONT_S, notes, K_DIM);
     }
     if (ui.view == V_RHYTHM)
-        draw_rhythm(44, 62);
+        draw_rhythm(36, 44);
     else if (ui.view == V_SEQ)
-        draw_seq(34, 68);
+        draw_seq(40, 40);
     else
-        draw_strings(44, 54);
-    draw_pads(112);
+        draw_strings(34, 32);
+    draw_pads(80);
     if (ui.save_open)
         draw_save_banks();
     cv_blit(0, MAIN_Y);
@@ -1041,28 +1042,30 @@ static void draw_knobs(void)
         if (k == K_NONE)
             continue;
         if (i)
-            cv_rect(x, 14, 1, KNB_H - 30, K_LINE);
+            cv_rect(x, 12, 1, KNB_H - 26, K_LINE);
         knob_range(k, &lo, &hi);
         v = knob_get(k);
-        text_c(cx, 6, &FONT_XS, knob_name(k), hot ? K_TEXT : K_DIM);
+        text_c(cx, 4, &FONT_XS, knob_name(k), hot ? K_TEXT : K_DIM);
         knob_text(k, t);
         {   /* the value: big, unless it has lower case (the big face has none) or is long */
             const char *q = t;
             int lower = 0;
             for (; *q; q++)
                 lower |= *q >= 'a' && *q <= 'z';
-            if (lower || text_w(&FONT_M, t) > 56)
-                text_c(cx, 26, &FONT_B, t, hot ? K_HARP : K_TEXT);
+            if (lower)
+                text_c(cx, 28, &FONT_B, t, hot ? K_HARP : K_TEXT);
+            else if (text_w(&FONT_L, t) <= 56)
+                text_c(cx, 18, &FONT_L, t, hot ? K_HARP : K_TEXT);
             else
-                text_c(cx, 22, &FONT_M, t, hot ? K_HARP : K_TEXT);
+                text_c(cx, 24, &FONT_M, t, hot ? K_HARP : K_TEXT);
         }
-        bw = hi > lo ? (int32_t)(44 * (v - lo) / (hi - lo)) : 0;
-        cv_round(cx - 22, 50, 44, 6, 3, K_LINE);
+        bw = hi > lo ? (int32_t)(48 * (v - lo) / (hi - lo)) : 0;
+        cv_round(cx - 24, 56, 48, 6, 3, K_LINE);
         if (lo < 0) {                                /* centred values: a bar from the middle */
-            int32_t m = cx - 22 + 44 * (0 - lo) / (hi - lo), e = cx - 22 + bw;
-            cv_round(e < m ? e : m, 50, (e < m ? m - e : e - m) + 6, 6, 3, hot ? K_HARP : K_CHORD);
+            int32_t m = cx - 24 + 48 * (0 - lo) / (hi - lo), e = cx - 24 + bw;
+            cv_round(e < m ? e : m, 56, (e < m ? m - e : e - m) + 6, 6, 3, hot ? K_HARP : K_CHORD);
         } else if (bw) {
-            cv_round(cx - 22, 50, bw < 6 ? 6 : bw, 6, 3, hot ? K_HARP : K_CHORD);
+            cv_round(cx - 24, 56, bw < 6 ? 6 : bw, 6, 3, hot ? K_HARP : K_CHORD);
         }
     }
     cv_blit(0, KNB_Y);
