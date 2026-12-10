@@ -20,9 +20,9 @@ rhythms can play them in time (auto bass sync).
 </p>
 
 <p align="center">
-  <img src="docs/img/screen-strum.png" width="280" alt="The Play page: a C chord strummed">
-  <img src="docs/img/screen-chord.png" width="280" alt="The Play page with A minor held">
-  <img src="docs/img/screen-rhythm.png" width="280" alt="The Rhythm page">
+  <img src="docs/img/screen-strum.png" width="250" alt="The Play page: a C chord strummed">
+  <img src="docs/img/screen-chord.png" width="250" alt="The Play page with A minor held">
+  <img src="docs/img/screen-rhythm.png" width="250" alt="The Rhythm page">
 </p>
 
 ## New in 1.0
