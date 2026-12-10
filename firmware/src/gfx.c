@@ -178,6 +178,47 @@ static int32_t cv_text(int32_t x, int32_t y, const felucca_font_t *f, const char
     return x;
 }
 
+/* text with each pixel drawn as a scale x scale block, blended with its coverage: the boot
+ * picture's big name (no second, large font in the image) */
+static void cv_blend(int32_t x, int32_t y, uint16_t c, uint32_t a)
+{
+    uint16_t *p;
+    uint32_t bg, r, g, b;
+    y += cv_oy;
+    if ((uint32_t)x >= cv_w || y < cv_y0 || y >= cv_y1)
+        return;
+    p = &cv_px[(uint32_t)y * cv_w + (uint32_t)x];
+    bg = swap16(*p);
+    r = ((bg >> 11) * (15u - a) + (c >> 11) * a) / 15u;
+    g = (((bg >> 5) & 63u) * (15u - a) + ((c >> 5) & 63u) * a) / 15u;
+    b = ((bg & 31u) * (15u - a) + (c & 31u) * a) / 15u;
+    *p = swap16((uint16_t)(r << 11 | g << 5 | b));
+}
+
+static int32_t cv_text_big(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c, int32_t scale)
+{
+    for (; *s; s++) {
+        uint32_t gi = glyph(f, (uint8_t)*s), gx, gy, w, bpr;
+        const uint8_t *gd;
+        w = f->bw[gi];
+        bpr = (w + 1u) / 2u;
+        gd = f->data + f->off[gi];
+        for (gy = 0; gy < f->h; gy++)
+            for (gx = 0; gx < w; gx++) {
+                uint32_t a = gd[gy * bpr + gx / 2u], dx, dy;
+                a = (gx & 1u) ? (a & 15u) : (a >> 4);
+                if (!a)
+                    continue;
+                for (dy = 0; dy < (uint32_t)scale; dy++)
+                    for (dx = 0; dx < (uint32_t)scale; dx++)
+                        cv_blend(x - f->pad * scale + (int32_t)gx * scale + (int32_t)dx,
+                                 y + (int32_t)gy * scale + (int32_t)dy, c, a);
+            }
+        x += (int32_t)f->adv[gi] * scale;
+    }
+    return x;
+}
+
 static int32_t text_w(const felucca_font_t *f, const char *s)
 {
     int32_t w = 0;

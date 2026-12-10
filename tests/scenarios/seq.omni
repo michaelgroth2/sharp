@@ -1,0 +1,68 @@
+# the Seq page: steps up to 64, REC, and the take playing back with the rhythm
+wav seq.wav
+wait 300
+# the SEQ button opens the sequence page (the rhythm page is one step on with EDIT)
+tap SEQ
+expect view 6
+shot seq_page.png
+# Steps: 16 by default; 8 for a short take
+spin K2 -8
+expect seq_steps 8
+expect dirty 1
+# REC: a new take from the top, the rhythm running; the chords land on the step they are played on
+tap REC
+expect seq_rec 1
+expect playing 1
+key b1 down
+wait 300
+key b1 up
+key b2 down
+wait 300
+key b2 up
+tap REC
+expect seq_rec 0
+expect seq_len >1
+expect seqstep0 0
+shot seq_take.png
+# the take is saved with the project, and plays back after a reboot
+tap SAVE
+tap SAVE
+expect dirty 0
+reboot
+wait 200
+expect seq_steps 8
+expect seq_len >1
+expect seqstep0 0
+tap PLAY
+expect strnote0 48
+shot seq_play.png
+wait 200
+expect strnote0 43
+tap PLAY
+expect playing 0
+# the Seq page edits the take by hand: KNOB 3 moves the cursor, a chord button writes its step,
+# OCT- deletes the step and OCT+ the whole take
+tap SEQ
+expect view 6
+spin K3 1
+key b3 down
+key b3 up
+wait 100
+expect seqstep1 19
+spin K3 -1
+tap OCT-
+wait 100
+expect seqstep1 255
+expect dirty 1
+# Clear all: the whole take, with OCT+
+spin K3 3
+tap OCT+
+wait 100
+expect seq_len 0
+expect seqstep0 255
+expect seqstep1 255
+expect dirty 1
+tap SAVE
+tap SAVE
+expect dirty 0
+wavstop

@@ -1,16 +1,18 @@
-# Building FoMni
+# Building Sunharp
 
 The build makes three files in `build/`:
 
 | File | What |
 | --- | --- |
-| `omni.bin` | the firmware app |
+| `sharp.bin` | the firmware app |
 | `loader/ota.bin` | the update loader |
-| `omni.fwsc` | the installable package (app + loader) |
+| `sharp.fwsc` | the installable package (app + loader) |
 
 ## Prerequisites (macOS)
 
-- Python 3 with Pillow: `pip3 install Pillow`
+- Python 3 with Pillow: `pip3 install Pillow`. With libraqm, Pillow sets the fonts' tabular figures
+  (`tnum`); without it `tools/gen_font.py` renders them without the feature, and only the digits' widths
+  differ.
 - Docker Desktop. The JieLi toolchain is Linux x86-64 only; the build runs each tool in a
   `linux/amd64` `debian:bookworm-slim` container (Rosetta on Apple silicon). Keep the source
   tree in a folder Docker can share, e.g. under `/Users`.
@@ -41,7 +43,7 @@ On Linux x86-64 the toolchain runs natively and Docker is not needed.
 `JIELI_TOOLCHAIN` and `AC79_SDK` override the default locations
 (`~/.jieli/toolchain`, `~/fw-AC79_AIoT_SDK`).
 
-`./build.sh --release 0.1` makes a release build; the package is `build/omni-0.1.fwsc`.
+`./build.sh --release 1.0` makes a release build; the package is `build/sharp-1.0.fwsc`.
 
 On macOS with podman instead of Docker, put a `docker` script that runs `exec podman "$@"` first
 on your PATH. `OM_JOBS` (default 4) limits parallel compiles: a podman machine drops
@@ -61,7 +63,7 @@ tests/run_tests.sh
 
 Runs, on the build machine: the maths library against libm; the instrument (`tests/host/omni_test.c`:
 the strum plate's voicing against the OM-108 manual, envelopes, rhythm timing, levels); flash
-storage; Felucca's update-path tests against `build/omni.fwsc`; and the whole app in the simulator
+storage; Felucca's update-path tests against `build/sharp.fwsc`; and the whole app in the simulator
 (`tests/scenarios/*.omni`), with its screenshots and audio in `build/scenarios/`.
 
 `host/build_host.sh` builds the simulator alone; `build/host/omni_host SCRIPT OUTDIR` runs one
@@ -72,7 +74,7 @@ script (the command list is at the top of `host/omni_host.c`).
 From the command line (needs `pip3 install mido python-rtmidi`):
 
 ```
-python3 tools/fm1_install.py build/omni.fwsc
+python3 tools/fm1_install.py build/sharp.fwsc
 python3 tools/fm1_install.py --info          # identity of the connected FM-1
 ```
 
@@ -88,10 +90,10 @@ A release is built on GitHub from its tag, so anyone can check that the package 
 [`zvenson/fm1-build` at `v1`](https://github.com/zvenson/fm1-build/tree/v1) (as MONK-1, LOOM-8, X0X and Melodee do).
 The builder checks out the tagged commit, installs JieLi's Linux toolchain and the AC79 SDK at its fixed tag, runs
 `./build.sh --release X.Y` and `tests/run_tests.sh` (a failing test stops the release; the emulator's test needs
-Emscripten and is skipped there), then signs build provenance for `omni-X.Y.fwsc` and `omni-X.Y-app.bin`. The
+Emscripten and is skipped there), then signs build provenance for `sharp-X.Y.fwsc` and `sharp-X.Y-app.bin`. The
 Firmware Hub shows such packages as built from source.
 
-1. Write the notes first, as a draft: `gh release create vX.Y --draft --title "FoMni-1 X.Y" --notes-file NOTES.md`
+1. Write the notes first, as a draft: `gh release create vX.Y --draft --title "Sunharp X.Y" --notes-file NOTES.md`
    (the workflow keeps a draft's notes; without one it makes a draft from the commits).
 2. Push the tag: `git tag vX.Y && git push origin vX.Y`. The workflow builds, tests, attests, checks the SHA-256 sums
    and the signatures against the builder, the tag and the commit, then publishes the draft. A tag with a suffix
@@ -99,8 +101,8 @@ Firmware Hub shows such packages as built from source.
    on a branch (Actions, Run workflow) builds and attests a development package, in the run's `packages` artifact.
 3. The site from that package: `gh release download vX.Y --pattern '*.fwsc' --dir build --clobber`, then
    `tools/publish_pages.sh X.Y`: it builds the browser emulator and the site (landing page, emulator, web installer,
-   firmware) with `tools/make_pages.py` from `build/omni-X.Y.fwsc`, and pushes it to the `gh-pages` branch, which
-   GitHub Pages serves at <https://charlesvestal.github.io/fm1-fomni/>. The emulator speaks its screen with
+   firmware) with `tools/make_pages.py` from `build/sharp-X.Y.fwsc`, and pushes it to the `gh-pages` branch, which
+   GitHub Pages serves at <https://michaelgroth2.github.io/sharp/>. The emulator speaks its screen with
    [fm1-reader](https://github.com/charlesvestal/fm1-reader)'s `words.js` and voice: clone it next to this repo (or
    set `FM1_READER` to its `web/` folder). Check the pages with fm1-reader's `tools/a11y/check.mjs build/pages` (its
    `PAGES.md`).
@@ -108,10 +110,10 @@ Firmware Hub shows such packages as built from source.
 To check a downloaded package yourself (GitHub CLI, signed in):
 
 ```sh
-tag=vX.Y repo=charlesvestal/fm1-fomni
+tag=vX.Y repo=michaelgroth2/sharp
 gh release download "$tag" --repo "$repo" --dir build/verify --pattern '*.fwsc'
 git fetch origin "refs/tags/$tag:refs/tags/$tag"
-gh attestation verify "build/verify/omni-${tag#v}.fwsc" --repo "$repo" \
+gh attestation verify "build/verify/sharp-${tag#v}.fwsc" --repo "$repo" \
   --signer-workflow zvenson/fm1-build/.github/workflows/build.yml \
   --source-ref "refs/tags/$tag" --source-digest "$(git rev-parse "$tag^{commit}")"
 ```
@@ -119,5 +121,5 @@ gh attestation verify "build/verify/omni-${tag#v}.fwsc" --repo "$repo" \
 The same checks the `-app.bin`. `SHA256SUMS` comes with the downloads; a checksum alone proves nothing about where a
 package was built.
 
-A local release build (`./build.sh --release X.Y`, package `build/omni-X.Y.fwsc`; its identity FM-1_8XXYYZZ is
+A local release build (`./build.sh --release X.Y`, package `build/sharp-X.Y.fwsc`; its identity FM-1_8XXYYZZ is
 what the installer checks) is still how to try one on the FM-1 before tagging.

@@ -19,7 +19,7 @@
 #ifdef FELUCCA_LOADER
 #define TEST_ID "ota-FM-1_900"
 #else
-#define TEST_ID "FM-1_8000400"   /* a release's: FM-1_8 and XXYYZZ (FoMni-1 0.4) */
+#define TEST_ID "FM-1_8000400"   /* a release's: FM-1_8 and XXYYZZ (Sunharp 0.4) */
 #endif
 #endif
 #define FELUCCA_ID TEST_ID

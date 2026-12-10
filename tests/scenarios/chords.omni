@@ -45,9 +45,32 @@ expect chord_level 0
 expect pad -1
 tap ARP
 expect hold 0
-# SYNC START: PLAY waits for a chord
-tap REC
+# the Arp page: hold ARP a moment to open it, then set the pattern, the note length and the rate
+press ARP
+wait 600
+release ARP
+expect view 7
+spin K1 1
+expect arpon 1
+spin K2 1
+expect arppat 1
+spin K3 -10
+expect arplen 40
+spin K4 1
+expect arprate 2
+wait 100
+shot arp_page.png
+spin K1 -1
+expect arpon 0
+tap HOME
+expect view 0
+# SYNC START (the Setup page's Sync knob): PLAY waits for a chord
+tap GLO
+expect view 4
+spin K4 1
 expect sync 1
+tap HOME
+expect view 0
 tap PLAY
 expect armed 1
 expect playing 0
@@ -86,12 +109,15 @@ expect padroot10 9
 expect par12 0
 expect sync 0
 # the same changes again, then SAVE: they come back after a restart
-tap REC
+tap GLO
+spin K4 1
+tap HOME
 turn PRESET 2
 tap SEL
 tapkey b10
 spin K1 -2
 spin K2 -2
+tap SAVE
 tap SAVE
 expect dirty 0
 reboot
@@ -100,12 +126,15 @@ expect padroot10 7
 expect par12 2
 expect sync 1
 shot after_reboot.png
-# Setup's Strings: Ring at first, Follow after SAVE comes back after a restart
+# Strings (the Voice page's KNOB 3): Ring at first, Follow after SAVE comes back after a restart
 expect strings 0
 tap GLO
-spin K4 1
+tap EDIT
+expect view 5
+spin K3 1
 expect strings 1
 shot setup_strings.png
+tap SAVE
 tap SAVE
 reboot
 wait 100

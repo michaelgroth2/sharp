@@ -13,7 +13,11 @@ alpha 0..15.
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, features as pil_features
+
+# OpenType features need libraqm; without it the glyphs are rendered without `tnum` (Pillow refuses the
+# argument), which only loosens the tabular figures.
+HAVE_RAQM = bool(pil_features.check("raqm"))
 
 FONTS = Path(__file__).resolve().parents[1] / "assets" / "fonts"
 # (name, file, px, scale, pixel, first, last): pixel fonts are rendered without
@@ -144,17 +148,17 @@ def render(ttf, px, scale, pixel, first, last):
         names = [a["name"] if isinstance(a["name"], str) else a["name"].decode() for a in font.get_variation_axes()]
         font.set_variation_by_axes([float(axes.get(n.lower()[:4], axes.get(n, 0)) or a["default"])
                                     for n, a in zip(names, font.get_variation_axes())])
-    feats = None if pixel else ["tnum"]
+    feats = {"features": ["tnum"]} if not pixel and HAVE_RAQM else {}
     asc, desc = font.getmetrics()
-    top = max(0, font.getbbox("A8|(", features=feats)[1] - 1)
+    top = max(0, font.getbbox("A8|(", **feats)[1] - 1)
     h = asc + desc - top
     glyphs = []
     for c in range(first, last + 1):
         ch = chr(c)
-        adv = int(round(font.getlength(ch, features=feats)))
+        adv = int(round(font.getlength(ch, **feats)))
         bw = adv + 2 * PAD
         img = Image.new("L", (bw, asc + desc), 0)
-        ImageDraw.Draw(img).text((PAD, 0), ch, font=font, fill=255, features=feats)
+        ImageDraw.Draw(img).text((PAD, 0), ch, font=font, fill=255, **feats)
         img = img.crop((0, top, bw, top + h))
         px_ = [(15 if v >= 128 else 0) if pixel else min(15, (v + 8) // 17) for v in img.tobytes()]
         glyphs.append((adv * scale, bw * scale, upscale(px_, bw, h, scale)))

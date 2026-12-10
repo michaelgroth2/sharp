@@ -140,7 +140,7 @@ uint32_t plat_xruns(void) { return 0; }
 
 /* -------------------------------------------------------------- app --- */
 #include "../firmware/src/app/app.h"
-#define ANN_NAME "FoMni-1 " OM_VERSION
+#define ANN_NAME "Sunharp " OM_VERSION
 #include "ann_words.h"                                  /* the words file's link (tools/gen_words.py) */
 #include "../firmware/src/announce.c"
 /* what the reader is told: every SAY to stdout with "said:" (listen), and kept for the "said" check */
@@ -406,6 +406,18 @@ static int expect(const char *what, const char *val)
         got = proj.sync;
     else if (!strcmp(what, "strings"))
         got = proj.strings;
+    else if (!strcmp(what, "arpon"))
+        got = proj.arp_on;
+    else if (!strcmp(what, "arppat"))
+        got = proj.arp_pat;
+    else if (!strcmp(what, "arplen"))
+        got = proj.arp_len;
+    else if (!strcmp(what, "arprate"))
+        got = proj.arp_rate;
+    else if (!strcmp(what, "sound"))
+        got = proj.sound;
+    else if (!strcmp(what, "csound"))
+        got = proj.chord_sound;
     else if (!strcmp(what, "armed"))
         got = ui.armed;
     else if (!strcmp(what, "dirty"))
@@ -416,6 +428,20 @@ static int expect(const char *what, const char *val)
         got = (int)clock_out_count;
     else if (!strcmp(what, "step"))
         got = om_step;
+    else if (!strcmp(what, "seq_len"))
+        got = om_seq_len;
+    else if (!strcmp(what, "seq_on"))
+        got = om_seq_on;
+    else if (!strcmp(what, "seq_rec"))
+        got = om_seq_rec;
+    else if (!strcmp(what, "seq_pos"))
+        got = om_seq_pos;
+    else if (!strcmp(what, "seq_count"))
+        got = om_seq_count;
+    else if (!strcmp(what, "seq_steps"))
+        got = proj.seq_steps;
+    else if (!strncmp(what, "seqstep", 7))        /* seqstepN: step N of the take (root * 9 + type, 255 none) */
+        got = om_seq_map[atoi(what + 7)];
     else if (!strcmp(what, "ext"))
         got = om_ext;
     else if (!strcmp(what, "midi_out"))

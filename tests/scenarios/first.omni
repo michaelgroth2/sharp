@@ -23,7 +23,7 @@ tap PLAY
 expect playing 1
 key b1 down
 wait 3000
-tap SEQ
+tap EDIT
 wait 100
 shot rhythm.png
 key b1 up

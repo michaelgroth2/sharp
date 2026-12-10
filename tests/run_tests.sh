@@ -40,18 +40,18 @@ if command -v node >/dev/null 2>&1; then
     run installer-hs node tests/host/installer_hs_test.mjs
 fi
 # the update path, against the firmware package (Felucca's tests; needs ./build.sh)
-if [ -f build/omni.fwsc ]; then
-    run ota-entry sh -c "$CC -o $OUT/ota_test tests/ota_test.c && $OUT/ota_test build/omni.fwsc"
+if [ -f build/sharp.fwsc ]; then
+    run ota-entry sh -c "$CC -o $OUT/ota_test tests/ota_test.c && $OUT/ota_test build/sharp.fwsc"
     if [ -z "${AC79_SDK:-}" ]; then
         echo "  skip update-loader (needs AC79_SDK, as the build)"
     else
-    run update-loader sh -c "head -c 100000 build/omni.bin > $OUT/old_app.bin && \
+    run update-loader sh -c "head -c 100000 build/sharp.bin > $OUT/old_app.bin && \
         python3 tools/fm1pkg_make.py $OUT/old_app.bin build/loader/ota.bin $OUT/old.fwsc >/dev/null && \
-        $CC -o $OUT/ldr_test tests/ldr_test.c && $OUT/ldr_test $OUT/old.fwsc build/omni.fwsc"
+        $CC -o $OUT/ldr_test tests/ldr_test.c && $OUT/ldr_test $OUT/old.fwsc build/sharp.fwsc"
     fi
     run installer python3 tests/install_test.py
 else
-    echo "  skip update-path tests (no build/omni.fwsc: run ./build.sh)"
+    echo "  skip update-path tests (no build/sharp.fwsc: run ./build.sh)"
 fi
 run host-build sh host/build_host.sh
 if command -v node >/dev/null 2>&1; then

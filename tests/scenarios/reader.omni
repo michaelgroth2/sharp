@@ -5,7 +5,7 @@ listen
 wait 100
 said Play page: Voice 1 80, Voice 2 45, Sustain 50, Chord 60. Chord C major. Rhythm Rock 1, tempo 116, stopped
 # a page settles before it is said
-tap SEQ
+tap EDIT
 wait 300
 said Rhythm page: Rhythm Rock 1, Tempo 116, Drums 70, Auto bass On
 tap FX
@@ -18,10 +18,21 @@ wait 300
 said Tune +3
 spin K4 1
 wait 300
-said Strings Follow
+said Sync On
 spin K4 -1
 wait 300
+said Sync Off
+tap EDIT
+wait 300
+said Voice page: Sound Harp, Chord Follow, Strings Ring, Sustain 50
+spin K3 1
+wait 300
+said Strings Follow
+spin K3 -1
+wait 300
 said Strings Ring
+tap HOME
+wait 300
 # the encoders
 turn SELECT 2 200
 wait 300
@@ -60,20 +71,30 @@ said CHORD HOLD ON
 tap ARP
 said CHORD HOLD OFF
 tap REC
-said SYNC START ON
+said RECORDING FROM THE TOP
 tap PLAY
-said WAITING FOR A CHORD
-tap PLAY
-said SYNC START CANCELLED
-tap REC
-said SYNC START OFF
+wait 50
+said Stop
+# SYNC START is the Setup page's Sync knob
+tap HOME
+wait 300
+tap GLO
+wait 300
+said Setup page
+spin K4 1
+wait 300
+said Sync On
+tap HOME
+wait 300
 tap OCT+
 wait 300
 said OCTAVE +1
 tap OCT-
 wait 300
 tap SAVE
-said SAVED
+tap SAVE
+wait 100
+said SAVED BANK 1
 # the CHORDS page: the button pressed, then a knob on it
 tap SEL
 key b6 down

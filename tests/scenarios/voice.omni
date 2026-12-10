@@ -1,0 +1,84 @@
+# the Voice page: the ten sounds, and the twenty-three accompaniments past the OM-84's ten
+wav voice.wav
+wait 300
+# EDIT steps through the pages: Play, Rhythm, Sound, Chords, Setup, Voice
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+tap EDIT
+expect view 5
+shot voice_harp.png
+# the sound knob, while a chord and its strum ring
+spin K1 1
+expect sound 1
+key b1 down
+strum 0 15 30
+wait 600
+expect chord_level >40
+shot voice_organ.png
+key b1 up
+spin K1 1
+expect sound 2
+strum 15 0 25
+wait 400
+shot voice_strings.png
+spin K1 1
+spin K1 1
+spin K1 1
+expect sound 5
+wait 300
+shot voice_vibes.png
+# the synth sounds past the vibes: a synth, a moog, a saw, a square
+spin K1 4
+expect sound 9
+key b1 down
+strum 0 15 25
+wait 400
+shot voice_square.png
+spin K1 -9
+expect sound 0
+key b1 up
+wait 400
+# KNOB 2: the chord section's own sound, under the string plate; Follow (0) is the plate's
+expect csound 0
+spin K2 2
+expect csound 2
+key b1 down
+wait 500
+shot voice_chord_organ.png
+expect chord_level >40
+key b1 up
+spin K2 -2
+expect csound 0
+wait 300
+spin K2 2
+expect csound 2
+# the ALGORITHM knob now reaches the twenty-three extra rhythms
+tap HOME
+tap EDIT
+expect view 1
+turn ALGO 10
+expect par4 10
+wait 100
+shot rhythm_pop.png
+tap PLAY
+expect playing 1
+wait 1200
+shot rhythm_pop_playing.png
+tap PLAY
+expect playing 0
+# each detent of ALGORITHM: one rhythm
+turn ALGO 22
+expect par4 32
+shot rhythm_march.png
+# the sound and the rhythm are saved with the project (SAVE, then SAVE again for the bank)
+tap SAVE
+tap SAVE
+expect dirty 0
+reboot
+wait 100
+expect sound 0
+expect csound 2
+expect par4 32
+wavstop

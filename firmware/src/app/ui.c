@@ -4,22 +4,31 @@
  *
  *   white keys     the strum plate: each one plucks a string of the chord
  *   black keys     the chord buttons; hold ENV for the minor, LFO for the 7th, both for the m7
- *   PLAY           the rhythm on / off (with SYNC START: it waits for the first chord)
- *   REC            SYNC START          ARP   CHORD HOLD          OCT- / OCT+   the plate's octave
- *   HOME SEQ FX SEL GLO   the pages: PLAY, RHYTHM, SOUND, CHORDS, SETUP (EDIT steps through them)
+ *   PLAY           the rhythm on / off
+ *   REC            records the chords you play into the sequencer (up to 64 steps); PLAY or REC again
+ *                  ends the take. What is already there does not go away
+ *   ARP            CHORD HOLD (hold it a moment: the ARP page)   OCT- / OCT+   the plate's octave
+ *   HOME SEQ FX SEL GLO   the pages: PLAY, RHYTHM, SOUND, CHORDS, SETUP, VOICE, SEQ and ARP (EDIT
+ *                         steps through them; VOICE has its sounds, SEQ the sequence, ARP the
+ *                         arpeggiator's pattern, its note length and its rate)
  *   SELECT tempo   ALGORITHM rhythm   PRESETS transpose   KNOB 1-4 the page's four values
  *   SAVE           saves (nothing else does: a dot in the header shows unsaved changes) */
 
-enum { V_PLAY, V_RHYTHM, V_SOUND, V_PADS, V_SETUP, NVIEWS };
-static const char *const VIEW_NAME[NVIEWS] = {"Play", "Rhythm", "Sound", "Chords", "Setup"};
-/* the four knobs of each page: a parameter, or one of these */
-enum { K_PADROOT = 100, K_PADTYPE, K_LEDS, K_STRINGS, K_NONE };
+enum { V_PLAY, V_RHYTHM, V_SOUND, V_PADS, V_SETUP, V_TONE, V_SEQ, V_ARP, NVIEWS };
+static const char *const VIEW_NAME[NVIEWS] = {"Play", "Rhythm", "Sound", "Chords", "Setup", "Voice", "Seq", "Arp"};
+/* the four knobs of each page: a parameter, or one of these (the last fifteen are the values beside
+ * P_*, in this order: sp_knob_of walks them) */
+enum { K_PADROOT = 100, K_PADTYPE, K_LEDS, K_STRINGS, K_SOUND, K_CSOUND, K_SEQON, K_SEQSTEPS, K_SEQCUR,
+       K_SEQCLR, K_SEQALL, K_SYNC, K_ARPO, K_ARPPAT, K_ARPLEN, K_ARPRATE, K_NONE };
 static const uint8_t VIEW_KNOB[NVIEWS][4] = {
     {P_VOICE1, P_VOICE2, P_SUSTAIN, P_CHORD},
     {P_RHYTHM, P_TEMPO, P_RHYVOL, P_ABC},
     {P_REVERB, P_SPACE, P_WIDTH, P_CREV},
     {K_PADROOT, K_PADTYPE, P_TRANSPOSE, P_OCTAVE},
-    {P_TUNE, P_MIDI, K_LEDS, K_STRINGS},
+    {P_TUNE, P_MIDI, K_LEDS, K_SYNC},
+    {K_SOUND, K_CSOUND, K_STRINGS, P_SUSTAIN},
+    {K_SEQON, K_SEQSTEPS, K_SEQCUR, K_SEQCLR},
+    {K_ARPO, K_ARPPAT, K_ARPLEN, K_ARPRATE},
 };
 
 static const uint8_t WHITE_K[OM_NSTR] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};
@@ -46,9 +55,14 @@ static struct {
     uint32_t enc_t[NE];
     int8_t pad;                        /* the chord button sounding (or held), -1 none, -2 a chord from MIDI */
     uint8_t pad_sel;                   /* the chord button the CHORDS page edits */
+    uint32_t arp_ms;                   /* when ARP went down (a long press opens the Arp page) */
     uint8_t npads_down;
     uint8_t root, type;                /* the chord (before transpose) */
     uint8_t armed;                     /* SYNC START waiting for a chord */
+    uint8_t rec_was;                   /* recording last frame: its end hands the take to the project */
+    uint8_t seq_cur;                   /* the Seq page's step: edited, cleared, and where a chord button writes */
+    uint8_t save_open, save_bank;      /* SAVE: the choice of bank is on the screen, and the bank picked */
+    uint32_t save_ms;                  /* when SAVE went down (held: the bank loads instead) */
     uint8_t dirty;                     /* the project changed since the last save */
     char msg[2][24];
     uint32_t msg_until;
@@ -134,7 +148,7 @@ static void chord_name(int root, int type, char *b)
 /* ------------------------------------------------------------ values --- */
 static int knob_get(int k)
 {
-    if (k < P_NPARAMS)
+    if (k < NPARAMS_SAVED)
         return proj.par[k];
     if (k == K_PADROOT)
         return proj.pad_root[ui.pad_sel];
@@ -144,29 +158,68 @@ static int knob_get(int k)
         return proj.leds;
     if (k == K_STRINGS)
         return proj.strings;
+    if (k == K_SOUND)
+        return proj.sound;
+    if (k == K_CSOUND)
+        return proj.chord_sound;
+    if (k == K_SEQON)
+        return proj.seq_on;
+    if (k == K_SEQSTEPS)
+        return proj.seq_steps;
+    if (k == K_SEQCUR)
+        return ui.seq_cur + 1;
+    if (k == K_SEQCLR || k == K_SEQALL)
+        return 0;
+    if (k == K_SYNC)
+        return proj.sync;
+    if (k == K_ARPO)
+        return proj.arp_on;
+    if (k == K_ARPPAT)
+        return proj.arp_pat;
+    if (k == K_ARPLEN)
+        return proj.arp_len;
+    if (k == K_ARPRATE)
+        return proj.arp_rate;
     return 0;
 }
+/* the arpeggiator's four values are parameters (omni.h P_ARP*), kept in the project's own bytes */
+static int arp_param(int k)
+{
+    return k == K_ARPO ? P_ARPON : k == K_ARPPAT ? P_ARPPAT : k == K_ARPLEN ? P_ARPLEN : P_ARPRATE;
+}
+static int is_arp(int k) { return k >= K_ARPO && k <= K_ARPRATE; }
+
 static void knob_range(int k, int *lo, int *hi)
 {
     if (k < P_NPARAMS) {
         *lo = om_param_info(k)->lo;
         *hi = om_param_info(k)->hi;
+    } else if (is_arp(k)) {
+        *lo = om_param_info(arp_param(k))->lo;
+        *hi = om_param_info(arp_param(k))->hi;
     } else {
-        *lo = 0;
-        *hi = k == K_PADROOT ? 11 : k == K_PADTYPE ? CH_NTYPES - 1 : k == K_LEDS ? 2 : k == K_STRINGS ? 1 : 0;
+        *lo = k >= K_SEQSTEPS && k <= K_SEQALL ? 1 : 0;
+        *hi = k == K_PADROOT ? 11 : k == K_PADTYPE ? CH_NTYPES - 1 : k == K_LEDS ? 2 : k == K_STRINGS ? 1
+              : k == K_SOUND ? OM_NSOUND - 1 : k == K_CSOUND ? OM_NCSOUND - 1
+              : k == K_SEQSTEPS ? OM_NSEQ : k == K_SEQCUR ? proj.seq_steps : 1;
     }
 }
 static const char *knob_name(int k)
 {
-    if (k < P_NPARAMS)
-        return om_param_info(k)->name;
-    return k == K_PADROOT ? "Root" : k == K_PADTYPE ? "Type" : k == K_LEDS ? "Lights" : k == K_STRINGS ? "Strings" : "";
+    if (k < P_NPARAMS || is_arp(k))
+        return om_param_info(k < P_NPARAMS ? k : arp_param(k))->name;
+    return k == K_PADROOT ? "Root" : k == K_PADTYPE ? "Type" : k == K_LEDS ? "Lights"
+           : k == K_STRINGS ? "Strings" : k == K_SOUND ? "Sound" : k == K_CSOUND ? "Chord"
+           : k == K_SEQON ? "Seq" : k == K_SEQSTEPS ? "Steps" : k == K_SEQCUR ? "Step"
+           : k == K_SEQCLR ? "Clear" : k == K_SEQALL ? "Clear all" : k == K_SYNC ? "Sync" : "";
 }
 static void knob_text(int k, char *b)
 {
     int v = knob_get(k);
     if (k < P_NPARAMS) {
         om_param_text(k, v, b);
+    } else if (is_arp(k)) {
+        om_param_text(arp_param(k), v, b);
     } else if (k == K_PADROOT) {
         const char *n = OM_NOTE_NAME[v];
         while ((*b++ = *n++))
@@ -175,6 +228,15 @@ static void knob_text(int k, char *b)
         const char *n = v ? OM_TYPE_NAME[v] : "maj";
         while ((*b++ = *n++))
             ;
+    } else if (k == K_SOUND || k == K_CSOUND) {
+        const char *n = k == K_SOUND ? om_sound_name(v)
+                        : v == OM_CSOUND_FOLLOW ? "Follow" : om_sound_name(v - 1);
+        int i = 0;
+        while (n[i] && i < 9) {
+            b[i] = n[i];
+            i++;
+        }
+        b[i] = 0;
     } else if (k == K_LEDS) {                    /* On: the keys, and the unlit buttons glow; Keys: no glow */
         const char *n = v == 2 ? "Keys" : v ? "On" : "Off";
         while ((*b++ = *n++))
@@ -183,12 +245,50 @@ static void knob_text(int k, char *b)
         const char *n = v ? "Follow" : "Ring";
         while ((*b++ = *n++))
             ;
+    } else if (k == K_SEQON) {
+        const char *n = v ? "Play" : "Off";
+        while ((*b++ = *n++))
+            ;
+    } else if (k == K_SEQSTEPS || k == K_SEQCUR) {
+        itoa_u((uint32_t)v, b);
+    } else if (k == K_SEQCLR) {                  /* an action: the step it clears */
+        const char *n = "Step";
+        while ((*b++ = *n++))
+            ;
+    } else if (k == K_SEQALL) {                  /* an action: the whole take */
+        const char *n = "All";
+        while ((*b++ = *n++))
+            ;
+    } else if (k == K_SYNC) {
+        const char *n = v ? "On" : "Off";
+        while ((*b++ = *n++))
+            ;
     } else {
         b[0] = 0;
     }
 }
 
 static void sound_chord(void);
+static void rec_button(int on);
+
+/* the Seq page's two deletes: the cursor's step (OCT-) and the whole take (OCT+) */
+static void seq_clear_step(void)
+{
+    char t[8];
+    if (ui.seq_cur >= proj.seq_steps)
+        return;
+    om_seq_put(ui.seq_cur, -1);
+    itoa_u(ui.seq_cur + 1u, t);
+    say("CLEARED STEP", t);
+    mark_dirty();
+}
+static void seq_clear_all(void)
+{
+    om_seq_clear();
+    proj.seq_len = 0;
+    say("CLEARED", "ALL STEPS");
+    mark_dirty();
+}
 static void knob_set(int k, int v)
 {
     int lo, hi;
@@ -196,7 +296,7 @@ static void knob_set(int k, int v)
     v = v < lo ? lo : v > hi ? hi : v;
     if (v == knob_get(k))
         return;
-    if (k < P_NPARAMS) {
+    if (k < NPARAMS_SAVED) {
         proj.par[k] = (int16_t)v;
         om_set(k, v);
     } else if (k == K_PADROOT || k == K_PADTYPE) {
@@ -211,6 +311,41 @@ static void knob_set(int k, int v)
         }
     } else if (k == K_LEDS) {
         proj.leds = (uint8_t)v;
+    } else if (k == K_SOUND) {
+        proj.sound = (uint8_t)v;
+        om_sound(v);
+    } else if (k == K_CSOUND) {
+        proj.chord_sound = (uint8_t)v;
+        om_chord_sound(v);
+    } else if (k == K_SEQON) {
+        proj.seq_on = (uint8_t)v;
+        om_seq_play(v);
+    } else if (k == K_SEQSTEPS) {
+        proj.seq_steps = (uint8_t)v;
+        om_seq_steps(v);
+        if (ui.seq_cur >= v)
+            ui.seq_cur = (uint8_t)(v - 1);
+    } else if (k == K_SEQCUR) {                   /* the step the Seq page points at */
+        ui.seq_cur = (uint8_t)(v - 1);
+        return;
+    } else if (k == K_SEQCLR) {                   /* delete the step under the cursor */
+        seq_clear_step();
+        return;
+    } else if (k == K_SEQALL) {                  /* delete the whole take at once */
+        seq_clear_all();
+        return;
+    } else if (is_arp(k)) {
+        if (k == K_ARPO)
+            proj.arp_on = (uint8_t)v;
+        else if (k == K_ARPPAT)
+            proj.arp_pat = (uint8_t)v;
+        else if (k == K_ARPLEN)
+            proj.arp_len = (uint8_t)v;
+        else
+            proj.arp_rate = (uint8_t)v;
+        om_set(arp_param(k), v);
+    } else if (k == K_SYNC) {
+        proj.sync = (uint8_t)v;
     } else if (k == K_STRINGS) {
         proj.strings = (uint8_t)v;
         om_strings(v);
@@ -273,6 +408,11 @@ static void pad_down(int p)
         ui.armed = 0;
         om_play(1);
     }
+    if (ui.view == V_SEQ && !om_seq_rec) {        /* the Seq page: a chord button writes the cursor's step */
+        om_seq_put(ui.seq_cur, ui.root * CH_NTYPES + ui.type);
+        mark_dirty();
+        ui.seq_cur = (uint8_t)((ui.seq_cur + 1u) % proj.seq_steps);
+    }
 }
 
 static void pad_up(int p)
@@ -294,11 +434,42 @@ static void set_view(int v)
     ui.touched = -1;
 }
 
+/* REC: a new take from the top, the rhythm running; REC again (or PLAY) ends it and keeps it */
+static void rec_button(int on)
+{
+    char t[8];
+    if (on) {
+        om_seq_steps(proj.seq_steps);
+        om_seq_record(1);                       /* from the top; the old take stays until overwritten */
+        proj.seq_on = 1;
+        ui.seq_cur = 0;
+        ui.rec_was = 1;
+        say("RECORDING", "FROM THE TOP");
+    } else {
+        om_seq_record(0);
+        proj.seq_len = om_seq_len;
+        ui.rec_was = 0;
+        itoa_u(om_seq_len, t);
+        say("RECORDED", t);
+    }
+    mark_dirty();
+}
+
+/* the bank the SAVE choice is on, said as its number */
+static void say_bank(const char *a)
+{
+    char t[4];
+    itoa_u(ui.save_bank + 1u, t);
+    say(a, t);
+}
+
 static void button(int b)
 {
+    if (ui.save_open && b != B_SAVE)
+        ui.save_open = 0;                      /* any other button drops the bank choice */
     switch (b) {
     case B_HOME: set_view(V_PLAY); break;
-    case B_SEQ: set_view(V_RHYTHM); break;
+    case B_SEQ: set_view(V_SEQ); break;
     case B_FX: set_view(V_SOUND); break;
     case B_SEL: set_view(V_PADS); break;
     case B_GLO: set_view(V_SETUP); break;
@@ -318,13 +489,14 @@ static void button(int b)
         }
         break;
     case B_REC:
-        proj.sync = (uint8_t)!proj.sync;
-        if (!proj.sync)
-            ui.armed = 0;
-        say("SYNC START", proj.sync ? "ON" : "OFF");
-        mark_dirty();
+        rec_button(!om_seq_rec);
         break;
     case B_ARP:
+        if (plat_ms() - ui.arp_ms >= 500u) {    /* held a moment: the arpeggiator's page */
+            set_view(V_ARP);
+            say("ARP PAGE", 0);
+            break;
+        }
         proj.hold = (uint8_t)!proj.hold;
         if (!proj.hold && !ui.npads_down && ui.pad != -1 && !(ui.pad == -2 && kb_any())) {
             om_gate(0);
@@ -334,6 +506,13 @@ static void button(int b)
         mark_dirty();
         break;
     case B_OCTDN: case B_OCTUP:
+        if (ui.view == V_SEQ) {                 /* the Seq page: OCT- clears the step, OCT+ all of them */
+            if (b == B_OCTDN)
+                seq_clear_step();
+            else
+                seq_clear_all();
+            break;
+        }
         knob_set(P_OCTAVE, proj.par[P_OCTAVE] + (b == B_OCTUP ? 1 : -1));
         {
             char t[8];
@@ -342,9 +521,29 @@ static void button(int b)
         }
         break;
     case B_SAVE:
-        if (project_save() == 0) {
+        if (!ui.save_open) {                    /* the bank choice: which one to save into */
+            ui.save_open = 1;
+            ui.save_bank = (uint8_t)project_bank();
+            say_bank("SAVE TO BANK");
+        } else if (plat_ms() - ui.save_ms >= 500u) {   /* held: that bank loads */
+            if (project_load_bank(ui.save_bank) == 0) {
+                project_apply();
+                om_gate(0);
+                ui.pad = -1;
+                ui.root = proj.pad_root[1];
+                ui.type = proj.pad_type[1];
+                sound_chord();
+                ui.seq_cur = 0;
+                ui.dirty = 0;
+                ui.save_open = 0;
+                say_bank("LOADED BANK");
+            } else {
+                warn("NOT LOADED", "FLASH ERROR");
+            }
+        } else if (project_save(ui.save_bank) == 0) {   /* a tap: the setup goes into it */
             ui.dirty = 0;
-            say("SAVED", 0);
+            ui.save_open = 0;
+            say_bank("SAVED BANK");
         } else {
             warn("NOT SAVED", "FLASH ERROR");
         }
@@ -491,6 +690,10 @@ static void input(void)
             ui.btn_used &= ~m;
             if (i == B_PLAY)                   /* transport on the press */
                 button((int)i);
+            else if (i == B_ARP)
+                ui.arp_ms = plat_ms();         /* (a long press opens the Arp page) */
+            else if (i == B_SAVE)
+                ui.save_ms = plat_ms();        /* (held, it loads the bank instead of saving) */
         } else if (!(ui.btn_used & m) && i != B_PLAY && i != B_ENV && i != B_LFO) {
             button((int)i);
         }
@@ -515,7 +718,14 @@ static void input(void)
     if ((e = plat_enc(EN_PRESET)) != 0)
         knob_set(P_TRANSPOSE, proj.par[P_TRANSPOSE] + (e > 0 ? 1 : -1));
     for (i = 0; i < 4; i++)
-        if ((e = plat_enc(EN_K1 + (int)i)) != 0) {
+        if ((e = plat_enc(EN_K1 + (int)i)) != 0 && ui.save_open && i == 3) {
+            int b = (int)ui.save_bank + (e > 0 ? 1 : -1);   /* the SAVE choice: KNOB 4 picks the bank */
+            b = b < 0 ? 0 : b >= NBANKS ? NBANKS - 1 : b;
+            if ((uint8_t)b != ui.save_bank) {
+                ui.save_bank = (uint8_t)b;
+                say_bank("BANK");
+            }
+        } else if (e != 0) {
             turn(EN_K1 + (int)i, VIEW_KNOB[ui.view][i], e);
             ui.touched = (int8_t)i;
             ui.touch_until = plat_ms() + 1200u;
@@ -559,8 +769,10 @@ static void draw_header(void)
     char t[24];
     int msg = plat_ms() < ui.msg_until;
     uint32_t h = hash(hash(hash(2166136261u, ui.view), om_playing | ui.armed << 1 | proj.hold << 2 | proj.sync << 3 |
-                                                       ui.dirty << 4 | (uint32_t)msg << 5),
+                                                       ui.dirty << 4 | (uint32_t)msg << 5 | (uint32_t)om_seq_rec << 6 |
+                                                       (uint32_t)om_seq_on << 7),
                       (uint32_t)proj.par[P_RHYTHM] << 8 | (uint32_t)proj.par[P_TEMPO] | (uint32_t)om_ext << 20);
+    h = hash(h, (uint32_t)ui.seq_cur << 8 | (uint32_t)om_seq_count);
     if (msg)
         h = hash(hash(h, (uint32_t)ui.msg[0][0] << 8 | ui.msg[0][1]), ui.msg_until);
     if (om_playing)
@@ -602,6 +814,19 @@ static void draw_header(void)
             }
         }
         x = 18 + text_w(&FONT_B, VIEW_NAME[ui.view]);
+        if (ui.view == V_SEQ) {                   /* the step the cursor is on */
+            int32_t w;
+            t[0] = 'S';
+            t[1] = 'T';
+            t[2] = 'E';
+            t[3] = 'P';
+            t[4] = ' ';
+            itoa_u(ui.seq_cur + 1u, t + 5);
+            w = text_w(&FONT_XS, t) + 10;
+            cv_round(x, 6, w, 16, 6, K_CHORD_T);
+            cv_text(x + 5, 7, &FONT_XS, t, K_CHORD);
+            x += w + 4;
+        }
         if (proj.hold) {                          /* little tags */
             int32_t w = text_w(&FONT_XS, "HOLD") + 10;
             cv_round(x, 6, w, 16, 6, K_CHORD_T);
@@ -612,6 +837,12 @@ static void draw_header(void)
             int32_t w = text_w(&FONT_XS, "SYNC") + 10;
             cv_round(x, 6, w, 16, 6, K_RHY_T);
             cv_text(x + 5, 7, &FONT_XS, "SYNC", K_RHY);
+            x += w + 4;
+        }
+        if (om_seq_rec) {
+            int32_t w = text_w(&FONT_XS, "REC") + 10;
+            cv_round(x, 6, w, 16, 6, K_HARP_T);
+            cv_text(x + 5, 7, &FONT_XS, "REC", K_HARP);
             x += w + 4;
         }
         if (ui.dirty)
@@ -669,6 +900,54 @@ static void draw_rhythm(int32_t y0, int32_t h)
     }
 }
 
+/* the sequence: a cell a step, its chord's name (as much as the cell holds), the step playing now bright */
+static void draw_seq(int32_t y0, int32_t h)
+{
+    int n = om_seq_count < 1 ? 1 : om_seq_count, cols = n <= 8 ? n : n <= 16 ? 8 : 16, rows = (n + cols - 1) / cols,
+        cw = 224 / cols, rh = rows > 4 ? (h - (rows - 1) * 2) / rows : 18;
+    int i;
+    if (rh > 18)
+        rh = 18;
+    for (i = 0; i < n; i++) {
+        int v = om_seq_map[i], cur = om_playing && om_seq_pos == (uint8_t)i;
+        int32_t x = 8 + (i % cols) * cw, y = y0 + (i / cols) * (rh + 2);
+        uint16_t c = v != OM_SEQ_NONE ? (cur ? K_TEXT : K_CHORD) : (cur ? K_CHORD_T : K_PANEL);
+        if (i == ui.seq_cur) {                   /* the cursor: a dark frame around the step */
+            cv_rect(x - 1, y - 1, cw - 1, 1, K_TEXT);
+            cv_rect(x - 1, y + rh, cw - 1, 1, K_TEXT);
+            cv_rect(x - 1, y, 1, rh, K_TEXT);
+            cv_rect(x + cw - 3, y, 1, rh, K_TEXT);
+        }
+        cv_round(x, y, cw - 2, rh, 3, c);
+        if (v != OM_SEQ_NONE && v < 12 * CH_NTYPES) {
+            char t[12];
+            chord_name(v / CH_NTYPES, v % CH_NTYPES, t);
+            if (text_w(&FONT_XS, t) <= cw - 6)
+                text_c(x + cw / 2 - 1, y + (rh - 7) / 2, &FONT_XS, t, K_WHITE);
+        }
+    }
+}
+
+/* the SAVE choice: four banks, KNOB 4 picks one, SAVE keeps the setup in it (held: it loads) */
+static void draw_save_banks(void)
+{
+    char t[4];
+    int32_t x0 = 22, y0 = 24, w = 196, h = 96, i;
+    cv_round(x0 - 2, y0 - 2, w + 4, h + 4, 6, K_TEXT);
+    cv_round(x0, y0, w, h, 5, K_BG);
+    text_c(120, y0 + 8, &FONT_B, "SAVE TO BANK", K_TEXT);
+    for (i = 0; i < NBANKS; i++) {
+        int32_t x = x0 + 16 + i * 42;
+        int sel = i == (int)ui.save_bank;
+        t[0] = (char)('1' + i);
+        t[1] = 0;
+        cv_round(x, y0 + 32, 32, 32, 5, sel ? K_HARP : K_HARP_T);
+        text_c(x + 16, y0 + 42, &FONT_M, t, sel ? K_WHITE : K_TEXT);
+    }
+    text_c(120, y0 + 70, &FONT_XS, "KNOB 4 PICKS", K_DIM);
+    text_c(120, y0 + 80, &FONT_XS, "SAVE KEEPS, HOLD LOADS", K_DIM);
+}
+
 static void draw_pads(int32_t y0)
 {
     int p;
@@ -697,6 +976,14 @@ static void draw_main(void)
         h = hash(h, proj.pad_root[s] | proj.pad_type[s] << 4);
     if (ui.view == V_RHYTHM)
         h = hash(hash(h, om_playing ? om_step : 255u), (uint32_t)proj.par[P_RHYTHM]);
+    if (ui.view == V_SEQ) {
+        h = hash(h, (uint32_t)(om_playing ? om_seq_pos : 255u) | (uint32_t)om_seq_count << 8 |
+                     (uint32_t)om_seq_rec << 16 | (uint32_t)proj.seq_on << 24);
+        h = hash(h, ui.seq_cur);
+        for (s = 0; s < OM_NSEQ; s++)
+            h = hash(h, om_seq_map[s]);
+    }
+    h = hash(h, (uint32_t)ui.save_open | (uint32_t)ui.save_bank << 8);
     if (h == ui.sig[1])
         return;
     ui.sig[1] = h;
@@ -724,9 +1011,13 @@ static void draw_main(void)
     }
     if (ui.view == V_RHYTHM)
         draw_rhythm(44, 62);
+    else if (ui.view == V_SEQ)
+        draw_seq(34, 68);
     else
         draw_strings(44, 54);
     draw_pads(112);
+    if (ui.save_open)
+        draw_save_banks();
     cv_blit(0, MAIN_Y);
 }
 
@@ -780,15 +1071,17 @@ static void draw_knobs(void)
 static void leds(void)
 {
     uint32_t b = 0, k = 0, i;
-    static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_SEQ, B_FX, B_SEL, B_GLO};
+    static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_SEQ, B_FX, B_SEL, B_GLO, B_EDIT, B_SEQ, B_ARP};
     b |= 1u << VIEW_BTN[ui.view];
     if (om_playing)
         b |= (om_step & 3u) < 2u ? 1u << B_PLAY : 0u;
     else if (ui.armed && (ui.frame / 8u) & 1u)
         b |= 1u << B_PLAY;
-    if (proj.sync)
+    if (om_seq_rec)                            /* recording: REC lit, and PLAY's other LED red */
         b |= 1u << B_REC;
-    if (proj.hold)
+    else if (proj.sync)
+        b |= 1u << B_REC;
+    if (proj.hold || proj.arp_on)
         b |= 1u << B_ARP;
     if (proj.leds) {
         if (ui.pad >= 0)
@@ -797,6 +1090,7 @@ static void leds(void)
             if (om_str_level[i] > 0.2f)
                 k |= 1u << WHITE_K[i];
     }
+    plat_play_red(om_seq_rec);
     plat_glow(proj.leds == 1);
     plat_leds(b, k);
 }
@@ -806,8 +1100,9 @@ static void leds(void)
  * with its knobs; a knob's value as it turns; the chord a button (or MIDI) plays; play and stop; what a
  * button did (say). WHERE (the reader asks, or it has just started listening) is everything on the screen.
  * Nothing is built while no reader listens. */
-#define SP_NV (P_NPARAMS + 4)                  /* the values watched: the parameters, the button's root and type, lights,
-                                                * strings */
+#define SP_NV (NPARAMS_SAVED + 15)             /* the values watched: the parameters, the button's root and type, lights,
+                                                * strings, the plate's sound, the chord's, the sequence's (its on,
+                                                * steps and cursor), SYNC and the arpeggiator's four */
 static struct {
     uint32_t ctx;                              /* the page, hashed: a change is said */
     int32_t chord;                             /* the chord said last: button | root | type, -1 none */
@@ -827,7 +1122,7 @@ static void sp_cat(const char *s)
         sp_buf[sp_n++] = *s++;
     sp_buf[sp_n] = 0;
 }
-static int sp_knob_of(int i) { return i < P_NPARAMS ? i : K_PADROOT + (i - P_NPARAMS); }
+static int sp_knob_of(int i) { return i < NPARAMS_SAVED ? i : K_PADROOT + (i - NPARAMS_SAVED); }
 static void sp_knob(int k)                     /* "Voice 1 80", "Type minor 7" */
 {
     char t[16];
@@ -884,6 +1179,14 @@ static void sp_screen(int all)
         sp_cat(". Chord hold on");
     if (proj.sync)
         sp_cat(". Sync start on");
+    if (om_seq_rec) {
+        sp_cat(". Recording");
+    } else if (proj.seq_on) {
+        sp_cat(". Sequence on, ");
+        itoa_u(om_seq_len, t);
+        sp_cat(t);
+        sp_cat(" steps");
+    }
 }
 
 static uint32_t sp_ctx_sig(void) { return hash(hash(2166136261u, ui.view), ui.view == V_PADS ? ui.pad_sel : 0u); }
@@ -982,7 +1285,7 @@ static void speak_dump(void)
                     continue;
                 knob_range(k, &lo, &hi);
                 for (x = lo; x <= hi; x++) {
-                    if (k < P_NPARAMS)
+                    if (k < NPARAMS_SAVED)
                         proj.par[k] = (int16_t)x;
                     else if (k == K_PADROOT)
                         proj.pad_root[0] = (uint8_t)x;
@@ -990,6 +1293,26 @@ static void speak_dump(void)
                         proj.pad_type[0] = (uint8_t)x;
                     else if (k == K_LEDS)
                         proj.leds = (uint8_t)x;
+                    else if (k == K_SOUND)
+                        proj.sound = (uint8_t)x;
+                    else if (k == K_CSOUND)
+                        proj.chord_sound = (uint8_t)x;
+                    else if (k == K_SEQON)
+                        proj.seq_on = (uint8_t)x;
+                    else if (k == K_SEQSTEPS)
+                        proj.seq_steps = (uint8_t)x;
+                    else if (k == K_SYNC)
+                        proj.sync = (uint8_t)x;
+                    else if (k == K_SEQCLR || k == K_SEQALL)
+                        ;                              /* (an action; the words are what it says) */
+                    else if (k == K_ARPO)
+                        proj.arp_on = (uint8_t)x;
+                    else if (k == K_ARPPAT)
+                        proj.arp_pat = (uint8_t)x;
+                    else if (k == K_ARPLEN)
+                        proj.arp_len = (uint8_t)x;
+                    else if (k == K_ARPRATE)
+                        proj.arp_rate = (uint8_t)x;
                     else
                         proj.strings = (uint8_t)x;
                     sp_n = 0;
@@ -1031,6 +1354,7 @@ void ui_init(void)
 {
     memset(&ui, 0, sizeof ui);
     ui.pad = -1;
+    ui.seq_cur = 0;
     ui.touched = -1;
     ui.root = proj.pad_root[1];                  /* C, the second button */
     ui.type = proj.pad_type[1];
@@ -1041,6 +1365,13 @@ void ui_init(void)
 void ui_frame(void)
 {
     input();
+    if (ui.rec_was && !om_seq_rec) {           /* the take ended (REC again, or PLAY): keep what it holds */
+        ui.rec_was = 0;
+        proj.seq_len = om_seq_len;
+        mark_dirty();
+    }
+    if (om_seq_rec)
+        mark_dirty();                          /* the take has changed since the last save */
     draw_header();
     draw_main();
     draw_knobs();
