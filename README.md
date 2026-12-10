@@ -12,7 +12,12 @@ keys are the strum plate: run a finger across them and they ring out the chord. 
 are the chord buttons. Under the strings, an organ-like chord and a bass hold the harmony, and the
 rhythms can play them in time (auto bass sync).
 
-<p align="center"><img src="docs/img/logo.png" alt="Sunharp, a chord harp for the M-VAVE FM-1" width="700"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-light.png">
+    <img src="docs/img/logo.png" alt="Sunharp, a chord harp for the M-VAVE FM-1" width="700">
+  </picture>
+</p>
 
 <p align="center">
   <img src="docs/img/screen-strum.png" width="280" alt="The Play page: a C chord strummed">
@@ -38,7 +43,8 @@ rhythms can play them in time (auto bass sync).
 
 ## Install
 
-- **In the browser, with the FM-1 plugged in** (Chrome or Edge): <https://fm1-omni-installer-k0ccbz.freebuff.site/>
+- **In the browser, with the FM-1 plugged in** (Chrome or Edge): <https://sunharp-vz7gnk.freebuff.site/>
+  The page has the steps in three lines, and the installer sits at `/install/`.
 - **Download the firmware file** `sharp-1.0.fwsc`, with its SHA-256 sum: [Release 1.0](https://github.com/michaelgroth2/sharp/releases/tag/v1.0)
 - **The rest of the build** (`.bin`, `.elf`, `.dis`): [release/](release/)
 

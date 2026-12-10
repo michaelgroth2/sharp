@@ -46,7 +46,7 @@
   <p data-t="intro">Connect the FM-1 by USB, then press Install. It works in Chrome or Edge; the browser asks once to allow MIDI: allow it.</p>
   <p data-t="warn">Do not unplug the USB cable while writing.</p>
   <p class="small" data-t="direct"></p>
-  <p class="small" data-t="beta"></p>
+  <p class="small" id="beta" data-t="beta"></p>
   <p class="small"><span data-t="brick"></span>
     <a href="https://github.com/michaelgroth2/sharp/blob/main/BUILDING.md#install" data-t="bricklink">recovering an FM-1 that won't start</a></p>
   <p class="small" data-t="back"></p>
@@ -189,6 +189,7 @@ const say = (txt) => { lastKey = null; $("alert").textContent = ""; $("status").
 const log = (t) => { $("log").textContent += t + "\n"; };
 let image = null;
 const meta = /*META*/;
+if (!meta.version.includes("-")) $("beta").hidden = true;   /* the beta warning is for a beta only */
 
 let writing = false;
 window.addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = t("leave"); } });
