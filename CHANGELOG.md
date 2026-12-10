@@ -3,6 +3,19 @@
 What changed in each version of Sunharp. The version numbers are the firmware's: the package
 `sharp-X.Y.fwsc` and the tag `vX.Y` carry the same one.
 
+## 1.2
+
+Sunharp 1.2 frees more room for the sequence.
+
+### Changed
+
+- **The chord now lives in the header.** On every page the chord being played (its big name, its type
+  and its notes) sits in the header's second line, on the left, beside the rhythm and the tempo.
+  This frees the whole main area for the instrument below it.
+- **The sequence page no longer shows the chord line.** The freed space goes to the steps, so a take
+  of up to 64 steps stays readable.
+- The rhythm grid, the strum plate and the chord buttons follow the new, taller main area.
+
 ## 1.1
 
 Sunharp 1.1 gives the screen more room.

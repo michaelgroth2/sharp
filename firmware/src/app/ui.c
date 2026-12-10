@@ -734,7 +734,7 @@ static void input(void)
 
 /* ------------------------------------------------------------- screen --- */
 /* three bands: the header (52 px: the page and the tags, then the rhythm and the tempo), the
- * instrument (112), the knobs (76) */
+ * instrument (112), the knobs (76). The chord now lives in the header, so the main area can hold more */
 #define HDR_H 52
 #define MAIN_Y 52
 #define MAIN_H 112
@@ -765,6 +765,7 @@ static void text_c(int32_t cx, int32_t y, const felucca_font_t *f, const char *s
     cv_text(cx - text_w(f, s) / 2, y, f, s, c);
 }
 
+static uint16_t mix(uint16_t a, uint16_t b, int t);
 static void draw_header(void)
 {
     char t[24];
@@ -822,6 +823,30 @@ static void draw_header(void)
         }
         if (ui.dirty)
             cv_round(x, 8, 5, 5, 2, K_DIM);
+        if (ui.view != V_SEQ) {                /* the chord, up in the header: its name (big) and its type */
+            char cname[16], cnotes[24];
+            uint16_t cc = mix(K_TEXT, K_CHORD, (int)(om_chord_level * 16.0f));
+            int32_t cx;
+            const char *tn = OM_TYPE_NAME[ui.type];
+            chord_name(ui.root, ui.type, cname);
+            cname[str_len_(cname) - str_len_(tn)] = 0;
+            cx = cv_text(10, 20, &FONT_L, cname, cc);
+            cv_text(cx + 2, 32, &FONT_B, tn, cc);
+            {   /* the three notes, small, under the name */
+                uint8_t hp[OM_NSTR], cn[OM_NCHORD], bn;
+                int i, k = 0;
+                om_voicing(ui.root, ui.type, proj.par[P_TRANSPOSE], proj.par[P_OCTAVE], hp, cn, &bn);
+                for (i = 0; i < 3; i++) {
+                    const char *n = OM_NOTE_NAME[cn[i] % 12];
+                    if (i)
+                        cnotes[k++] = ' ';
+                    while (*n)
+                        cnotes[k++] = *n++;
+                }
+                cnotes[k] = 0;
+                cv_text(10, 38, &FONT_XS, cnotes, K_DIM);
+            }
+        }
         x = 232;
         {   /* line two, right: the tempo big, the rhythm beside it, and the state */
             if (om_ext) {                         /* following MIDI clock */
@@ -967,7 +992,6 @@ static void draw_pads(int32_t y0)
 
 static void draw_main(void)
 {
-    char name[16], notes[24];
     uint32_t h = hash(2166136261u, ui.view), s;
     for (s = 0; s < OM_NSTR; s++)
         h = hash(h, (uint32_t)(om_str_level[s] * 24.0f) | (uint32_t)om_str_note[s] << 8);
@@ -989,33 +1013,12 @@ static void draw_main(void)
         return;
     ui.sig[1] = h;
     cv_begin(240, MAIN_H, K_BG);
-    chord_name(ui.root, ui.type, name);
-    {   /* the chord: its name, big, and its notes */
-        uint8_t hp[OM_NSTR], cn[OM_NCHORD], bn;
-        int i, k = 0;
-        uint16_t c = mix(K_TEXT, K_CHORD, (int)(om_chord_level * 16.0f));
-        int32_t x = 12;
-        const char *tn = OM_TYPE_NAME[ui.type];
-        name[str_len_(name) - str_len_(tn)] = 0;        /* the root, big; the type beside it */
-        x = cv_text(x, 4, &FONT_L, name, c);
-        cv_text(x + 2, 16, &FONT_B, tn, c);
-        om_voicing(ui.root, ui.type, proj.par[P_TRANSPOSE], proj.par[P_OCTAVE], hp, cn, &bn);
-        for (i = 0; i < 3; i++) {
-            const char *n = OM_NOTE_NAME[cn[i] % 12];
-            if (i)
-                notes[k++] = ' ';
-            while (*n)
-                notes[k++] = *n++;
-        }
-        notes[k] = 0;
-        cv_text(240 - 12 - text_w(&FONT_S, notes), 14, &FONT_S, notes, K_DIM);
-    }
     if (ui.view == V_RHYTHM)
-        draw_rhythm(36, 44);
+        draw_rhythm(4, 72);
     else if (ui.view == V_SEQ)
-        draw_seq(40, 40);
+        draw_seq(4, 72);
     else
-        draw_strings(34, 32);
+        draw_strings(4, 32);
     draw_pads(80);
     if (ui.save_open)
         draw_save_banks();
