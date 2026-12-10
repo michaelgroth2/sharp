@@ -55,6 +55,19 @@ MIDI interface).
 The build also generates `build/gen/` (the font). It fails if a soft-double routine is linked
 (a `double` crept in) and checks the image, RAM and pool sizes.
 
+### If the build stops
+
+| Message | What to do |
+| --- | --- |
+| `clang: command not found` or a missing `~/.jieli/toolchain` | Run `tools/get_toolchain.sh`. Set `JIELI_TOOLCHAIN` if you put the toolchain elsewhere. |
+| A missing `uboot.boot`, `cfg_tool.bin` or `eq_cfg_hw.bin` | Clone the AC79 SDK at the tag above, and set `AC79_SDK` to that folder. |
+| `Pillow without raqm` (release workflow) or digits of a different width | Install `libraqm` (and libfribidi) for Pillow. The build still works without it; only the font's digits differ. |
+| Docker or podman cannot start a container | On macOS, keep the source tree in a shared folder, e.g. under `/Users`. With podman, lower `OM_JOBS` to 1 or 2. |
+| A soft-double routine is linked | A `double` crept into the code. Use `float`, and look at the linker's message for the file. |
+
+On Linux x86-64, run `./build.sh` directly: the toolchain is Linux x86-64, so no container is
+needed.
+
 ## Tests
 
 ```
@@ -84,6 +97,9 @@ mode. If the FM-1 no longer starts but reaches the chip's update mode (4C4A:8057
 [FM-1-transporter](https://github.com/kurogedelic/FM-1-transporter).
 
 ## Publishing a release
+
+The tag `v1.0` is already published by hand, with the package from `release/`. A new version goes
+through the workflow below, so its package is built and attested on GitHub.
 
 A release is built on GitHub from its tag, so anyone can check that the package came from this source:
 `.github/workflows/release.yml` calls the shared FM-1 builder,

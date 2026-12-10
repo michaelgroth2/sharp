@@ -14,14 +14,47 @@ rhythms can play them in time (auto bass sync).
 
 <p align="center"><img src="docs/img/logo.png" alt="Sunharp, a chord harp for the M-VAVE FM-1" width="700"></p>
 
-![Sunharp's screen: a C chord strummed](docs/img/screen-strum.png) ![A minor held](docs/img/screen-chord.png) ![The rhythm page](docs/img/screen-rhythm.png)
+<p align="center">
+  <img src="docs/img/screen-strum.png" width="280" alt="The Play page: a C chord strummed">
+  <img src="docs/img/screen-chord.png" width="280" alt="The Play page with A minor held">
+  <img src="docs/img/screen-rhythm.png" width="280" alt="The Rhythm page">
+</p>
 
-**New in 1.0:** a sequence page, ten sounds for the plate, an arpeggiator, and four banks for your setups.
+## New in 1.0
 
-![The sequence page: a take of eight steps, a chord on each of the first four](docs/img/1.0/sequence.png) ![The Voice page: the plate's sound](docs/img/1.0/sounds.png) ![The Arp page: pattern, length and rate](docs/img/1.0/arp.png) ![SAVE: the four banks](docs/img/1.0/banks.png)
+- **A sequence page.** REC records the chords you play, up to 64 steps. You can see the take on its own page and edit it there.
+- **Ten sounds for the plate.** The Voice page picks the sound of the strings, and the chord section can have a sound of its own.
+- **An arpeggiator.** Its page plays a held chord one note at a time, with a pattern, a length and a rate.
+- **Four banks.** SAVE keeps a whole setup in one of four banks, and you can load it again later.
 
-- **Install it** (Chrome or Edge, with the FM-1 plugged in): <https://fm1-omni-installer-k0ccbz.freebuff.site/>
-- **Download the firmware file** (`sharp-1.0.fwsc`) and the rest of its build: [release/](release/) (`sharp-1.0.fwsc`, `.bin`, `.elf` and `.dis`)
+<p align="center">
+  <img src="docs/img/1.0/sequence.png" width="380" alt="The sequence page: a take of eight steps, a chord on each of the first four">
+  <img src="docs/img/1.0/sounds.png" width="380" alt="The Voice page: the plate's sound">
+</p>
+<p align="center">
+  <img src="docs/img/1.0/arp.png" width="380" alt="The Arp page: pattern, length and rate">
+  <img src="docs/img/1.0/banks.png" width="380" alt="SAVE: the four banks">
+</p>
+
+## Install
+
+- **In the browser, with the FM-1 plugged in** (Chrome or Edge): <https://fm1-omni-installer-k0ccbz.freebuff.site/>
+- **Download the firmware file** `sharp-1.0.fwsc`, with its SHA-256 sum: [Release 1.0](https://github.com/michaelgroth2/sharp/releases/tag/v1.0)
+- **The rest of the build** (`.bin`, `.elf`, `.dis`): [release/](release/)
+
+## At a glance
+
+| Feature | What it does |
+|---|---|
+| Strum plate | 16 white keys. Each key plucks one string of the chord you hold. |
+| Chord buttons | 11 black keys, five rows: F C G, Dm Am, Em G7 E7, D7 Bb and A7. ENV and LFO give the minor and the 7th. |
+| Rhythms | 33 accompaniments: the OM-84's ten and twenty-three more. Each one brings its own bass. |
+| Sounds | 10 sounds for the plate, from Harp to Square, and a sound of its own for the chord section. |
+| Sequence | REC records chords into up to 64 steps. The Seq page shows and edits the take. |
+| Arpeggiator | Plays a chord one note at a time: four patterns, a length and a rate. |
+| Banks | Four saved setups. SAVE stores one, a long SAVE loads it. |
+| MIDI | In over USB and the TRS jack, out over USB: strings, chord, bass and drums. |
+| Screen reader | Speaks the page, the knobs and the chords over USB, with FM-1 Screen Reader. |
 
 Install at your own risk, though it's hard to get stuck. The web installer can always put M-VAVE's
 firmware back, and an FM-1 that keeps crashing starts in a safe mode.
@@ -200,6 +233,34 @@ python3 tools/fm1_install.py build/sharp.fwsc    # install it over USB
 `build/host/omni_host SCRIPT OUTDIR` runs the whole app on a computer from a script
 (`tests/scenarios/*.omni`), with audio and screenshots coming out. `web/emu/build.sh` builds the
 same code for the browser.
+
+## If something goes wrong
+
+- **The installer does not find the FM-1.** Use Chrome or Edge, and a USB cable that carries data. 
+  Plug the FM-1 in again, and reload the page.
+- **The FM-1 does not answer.** Hold **OCT−** and **OCT+** together for 5 seconds. The FM-1 then 
+  starts in its update mode, and the installer can write it again.
+- **Back to M-VAVE's firmware.** Use "Back to the stock firmware" in the installer, or M-UPGRADE 
+  from [m-vave.com/download](https://www.m-vave.com/download).
+- **A setting is gone after switching off.** A dot at the top of the screen means there are changes. 
+  Press SAVE to keep them in the bank.
+- **The build fails.** See [BUILDING.md](BUILDING.md), and run `tests/run_tests.sh` first.
+
+## About this project
+
+Sunharp is a fork of [FoMni-1](https://github.com/charlesvestal/fm1-fomni) by Charles Vestal. It keeps 
+that code base and adds the sequence page, the sounds, the arpeggiator and the banks. Many thanks to 
+Charles Vestal for FoMni-1 and X0X, to Leo Kuroshita (Hügelton Instruments) for Felucca, and to Jan125 
+for Chordian's OM-84 data.
+
+Sunharp is free software under **GPL-3.0-only**. If you give Sunharp, or a firmware built from it, to 
+someone else, you must also give them the complete source code under the same licence. See 
+[LICENSING.md](LICENSING.md) for every part and its origin.
+
+## More
+
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version.
+- [docs/KURZANLEITUNG.md](docs/KURZANLEITUNG.md): a short guide in German.
 
 ## Credits
 
