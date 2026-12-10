@@ -20,7 +20,7 @@ It's meant to be simple. There's one screen with four knobs a page, and no patte
 
 **New in 1.0:** a sequence page, ten sounds for the plate, an arpeggiator, and four banks for your setups.
 
-![The sequence page: a take of eight steps, a chord on each of the first four](docs/img/screen-seq.png) ![The Voice page: the plate's sound](docs/img/screen-voice.png) ![The Arp page: pattern, length and rate](docs/img/screen-arp.png) ![SAVE: the four banks](docs/img/screen-banks.png)
+![The sequence page: a take of eight steps, a chord on each of the first four](docs/img/1.0/sequence.png) ![The Voice page: the plate's sound](docs/img/1.0/sounds.png) ![The Arp page: pattern, length and rate](docs/img/1.0/arp.png) ![SAVE: the four banks](docs/img/1.0/banks.png)
 
 - **Install it** (Chrome or Edge, with the FM-1 plugged in): <https://fm1-omni-installer-k0ccbz.freebuff.site/>
 - **Download the firmware file** (`sharp-1.0.fwsc`) and the rest of its build: [release/](release/) (`sharp-1.0.fwsc`, `.bin`, `.elf` and `.dis`)
