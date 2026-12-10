@@ -3,6 +3,16 @@
 What changed in each version of Sunharp. The version numbers are the firmware's: the package
 `sharp-X.Y.fwsc` and the tag `vX.Y` carry the same one.
 
+## 1.3
+
+Sunharp 1.3 keeps the chord in the header, without its note names.
+
+### Changed
+
+- **The chord in the header shows only its name and type.** The three note names are gone, so the
+  header stays clear and there is less to overlap.
+- The chord is now shown in the header on every page, including the Seq page.
+
 ## 1.2
 
 Sunharp 1.2 frees more room for the sequence.

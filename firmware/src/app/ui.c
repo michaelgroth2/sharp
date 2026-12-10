@@ -823,8 +823,8 @@ static void draw_header(void)
         }
         if (ui.dirty)
             cv_round(x, 8, 5, 5, 2, K_DIM);
-        if (ui.view != V_SEQ) {                /* the chord, up in the header: its name (big) and its type */
-            char cname[16], cnotes[24];
+        {   /* the chord, up in the header: its name (big) and its type (on every page) */
+            char cname[16];
             uint16_t cc = mix(K_TEXT, K_CHORD, (int)(om_chord_level * 16.0f));
             int32_t cx;
             const char *tn = OM_TYPE_NAME[ui.type];
@@ -832,20 +832,6 @@ static void draw_header(void)
             cname[str_len_(cname) - str_len_(tn)] = 0;
             cx = cv_text(10, 20, &FONT_L, cname, cc);
             cv_text(cx + 2, 32, &FONT_B, tn, cc);
-            {   /* the three notes, small, under the name */
-                uint8_t hp[OM_NSTR], cn[OM_NCHORD], bn;
-                int i, k = 0;
-                om_voicing(ui.root, ui.type, proj.par[P_TRANSPOSE], proj.par[P_OCTAVE], hp, cn, &bn);
-                for (i = 0; i < 3; i++) {
-                    const char *n = OM_NOTE_NAME[cn[i] % 12];
-                    if (i)
-                        cnotes[k++] = ' ';
-                    while (*n)
-                        cnotes[k++] = *n++;
-                }
-                cnotes[k] = 0;
-                cv_text(10, 38, &FONT_XS, cnotes, K_DIM);
-            }
         }
         x = 232;
         {   /* line two, right: the tempo big, the rhythm beside it, and the state */

@@ -1,8 +1,9 @@
 # Sunharp for the M-VAVE FM-1
 
-> **Sunharp 1.2 frees more room for the sequence.** The chord now lives in the header, and the
-> sequence page drops its chord line, so up to 64 steps stay readable. The tempo and the rhythm
-> have a line of their own, the strum plate is shorter, and the knob values are larger.
+> **Sunharp 1.3 keeps the chord in the header, without its note names.** The chord now lives in
+> the header on every page, the sequence page drops its chord line, and up to 64 steps stay readable.
+> The tempo and the rhythm have a line of their own, the strum plate is shorter, and the knob
+> values are larger.
 >
 > **Sunharp 1.0 is a firmware of its own.** It plays the chord harp with the OM-84's ten
 > accompaniments, and adds **ten sounds** for the strum plate and the chord section, **twenty-three
@@ -28,6 +29,11 @@ rhythms can play them in time (auto bass sync).
   <img src="docs/img/screen-chord.png" width="250" alt="The Play page with A minor held">
   <img src="docs/img/screen-rhythm.png" width="250" alt="The Rhythm page">
 </p>
+
+## New in 1.3
+
+- **The chord in the header shows only its name and type.** The three note names are gone, so the header stays clear.
+- **The chord is shown in the header on every page**, including the Seq page.
 
 ## New in 1.2
 
@@ -60,7 +66,7 @@ rhythms can play them in time (auto bass sync).
 
 - **In the browser, with the FM-1 plugged in** (Chrome or Edge): <https://sunharp-vz7gnk.freebuff.site/>
   The page has the steps in three lines, and the installer sits at `/install/`.
-- **Download the firmware file** `sharp-1.2.fwsc`, with its SHA-256 sum: [Release 1.2](https://github.com/michaelgroth2/sharp/releases/tag/v1.2)
+- **Download the firmware file** `sharp-1.3.fwsc`, with its SHA-256 sum: [Release 1.3](https://github.com/michaelgroth2/sharp/releases/tag/v1.3)
 - **The rest of the build** (`.bin`, `.elf`, `.dis`): [release/](release/)
 
 ## At a glance
