@@ -14,12 +14,16 @@ rhythms can play them in time (auto bass sync).
 
 It's meant to be simple. There's one screen with four knobs a page, and no patterns to program.
 
-[![Sunharp running on the FM-1 (watch on YouTube)](https://img.youtube.com/vi/pahaM6nzucE/maxresdefault.jpg)](https://www.youtube.com/watch?v=pahaM6nzucE)
+<p align="center"><img src="docs/img/logo.png" alt="Sunharp, a chord harp for the M-VAVE FM-1" width="700"></p>
 
 ![Sunharp's screen: a C chord strummed](docs/img/screen-strum.png) ![A minor held](docs/img/screen-chord.png) ![The rhythm page](docs/img/screen-rhythm.png)
 
+**New in 1.0:** a sequence page, ten sounds for the plate, an arpeggiator, and four banks for your setups.
+
+![The sequence page: a take of eight steps, a chord on each of the first four](docs/img/screen-seq.png) ![The Voice page: the plate's sound](docs/img/screen-voice.png) ![The Arp page: pattern, length and rate](docs/img/screen-arp.png) ![SAVE: the four banks](docs/img/screen-banks.png)
+
 - **Install it** (Chrome or Edge, with the FM-1 plugged in): <https://fm1-omni-installer-k0ccbz.freebuff.site/>
-- **Download the firmware file** (`sharp-1.0.fwsc`): [release/sharp-1.0.fwsc](release/sharp-1.0.fwsc)
+- **Download the firmware file** (`sharp-1.0.fwsc`) and the rest of its build: [release/](release/) (`sharp-1.0.fwsc`, `.bin`, `.elf` and `.dis`)
 
 Install at your own risk, though it's hard to get stuck. The web installer can always put M-VAVE's
 firmware back, and an FM-1 that keeps crashing starts in a safe mode.
